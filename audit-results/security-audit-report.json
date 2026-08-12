@@ -1,0 +1,296 @@
+{
+  "audit_metadata": {
+    "file_analyzed": "/home/user/novasaas-bot/backend/src/index.js",
+    "audit_date": "2026-07-31",
+    "total_routes": 7,
+    "auth_present": 5,
+    "auth_missing": 2
+  },
+  "routes": [
+    {
+      "route_id": 1,
+      "path": "/api/stripe/webhook",
+      "method": "POST",
+      "line_numbers": "24-51",
+      "auth_check_status": "WEBHOOK",
+      "auth_mechanism": "Stripe webhook signature validation",
+      "auth_mechanism_line": 28,
+      "authorization_checks": "NONE",
+      "role_checks": "NONE",
+      "data_access_controls": "Metadata-based (user_id from Stripe metadata)",
+      "access_control_lines": "37, 46",
+      "security_concern_level": "MEDIUM",
+      "concerns": [
+        "Webhook signature validated correctly via stripe.webhooks.constructEvent (line 28)",
+        "Trusts user_id from Stripe event metadata without verification (lines 37, 46)",
+        "No server-side verification that user_id matches webhook source",
+        "If Stripe private key compromised, attacker can forge user_id in metadata",
+        "No rate limiting on webhook processing",
+        "Upserts subscription data without validating subscription ownership"
+      ],
+      "recommendations": [
+        "Verify that webhook user_id matches Stripe customer metadata",
+        "Add webhook replay protection/idempotency tracking",
+        "Implement rate limiting on webhook endpoint",
+        "Log webhook events for audit trail",
+        "Consider adding IP whitelist for Stripe webhook IPs"
+      ]
+    },
+    {
+      "route_id": 2,
+      "path": "/api/health",
+      "method": "GET",
+      "line_numbers": "65-67",
+      "auth_check_status": "MISSING",
+      "auth_mechanism": "NONE",
+      "authorization_checks": "NONE",
+      "role_checks": "NONE",
+      "data_access_controls": "NONE",
+      "security_concern_level": "LOW",
+      "concerns": [
+        "No authentication required",
+        "Public endpoint exposing plan information",
+        "Reveals application architecture (plan types)",
+        "No sensitive data exposed"
+      ],
+      "recommendations": [
+        "This endpoint is acceptable as public for health checks",
+        "Consider removing plan information or protecting it if sensitive",
+        "Add rate limiting to prevent abuse"
+      ]
+    },
+    {
+      "route_id": 3,
+      "path": "/api/checkout",
+      "method": "POST",
+      "line_numbers": "69-86",
+      "auth_check_status": "PRESENT",
+      "auth_mechanism": "Bearer token authentication (requireAuth middleware)",
+      "auth_mechanism_line": 69,
+      "auth_validation_lines": "57-60",
+      "authorization_checks": "NONE",
+      "role_checks": "NONE",
+      "data_access_controls": "User-scoped (req.user.id, req.user.email)",
+      "access_control_lines": "74, 81-82",
+      "security_concern_level": "LOW",
+      "concerns": [
+        "Bearer token validated via Supabase auth (line 59)",
+        "No authorization checks - any authenticated user can create checkout",
+        "Checkout session tied to authenticated user via metadata (lines 81-82)",
+        "User can only create checkout for their own subscription (uses req.user.id)",
+        "Plan parameter not validated against allowed values (line 71 only checks if priceId exists)",
+        "No request rate limiting per user"
+      ],
+      "recommendations": [
+        "Add plan validation whitelist",
+        "Implement per-user rate limiting to prevent checkout spam",
+        "Validate that plan price is consistent with user's current plan",
+        "Add audit logging for checkout session creation"
+      ]
+    },
+    {
+      "route_id": 4,
+      "path": "/api/portal",
+      "method": "POST",
+      "line_numbers": "88-96",
+      "auth_check_status": "PRESENT",
+      "auth_mechanism": "Bearer token authentication (requireAuth middleware)",
+      "auth_mechanism_line": 88,
+      "auth_validation_lines": "57-60",
+      "authorization_checks": "NONE",
+      "role_checks": "NONE",
+      "data_access_controls": "User-scoped (req.user.id)",
+      "access_control_lines": 89,
+      "security_concern_level": "LOW",
+      "concerns": [
+        "Bearer token validated via Supabase auth",
+        "User filtered query by user_id correctly (line 89)",
+        "Returns 404 if no billing account found",
+        "Properly scoped to authenticated user's subscription only",
+        "No direct ID enumeration risk - uses user context"
+      ],
+      "recommendations": [
+        "Add audit logging for billing portal access",
+        "Consider implementing IP-based access restrictions for sensitive billing",
+        "Add rate limiting to prevent portal spam"
+      ]
+    },
+    {
+      "route_id": 5,
+      "path": "/api/subscription",
+      "method": "GET",
+      "line_numbers": "98-106",
+      "auth_check_status": "PRESENT",
+      "auth_mechanism": "Bearer token authentication (requireAuth middleware)",
+      "auth_mechanism_line": 98,
+      "auth_validation_lines": "57-60",
+      "authorization_checks": "NONE",
+      "role_checks": "NONE",
+      "data_access_controls": "User-scoped (req.user.id)",
+      "access_control_lines": 102,
+      "security_concern_level": "LOW",
+      "concerns": [
+        "Bearer token validated via Supabase auth",
+        "User filtered query by user_id correctly (line 102)",
+        "Returns safe default (free plan) if no subscription found",
+        "Properly scoped to authenticated user's subscription only",
+        "Sensitive subscription fields returned: status, plan, period dates"
+      ],
+      "recommendations": [
+        "Add audit logging for subscription status queries",
+        "Consider rate limiting if endpoint is frequently called",
+        "Validate response fields are necessary (current_period_end, cancel_at_period_end may not need public exposure)"
+      ]
+    },
+    {
+      "route_id": 6,
+      "path": "/api/waitlist",
+      "method": "POST",
+      "line_numbers": "108-116",
+      "auth_check_status": "MISSING",
+      "auth_mechanism": "NONE",
+      "authorization_checks": "NONE",
+      "role_checks": "NONE",
+      "data_access_controls": "Email validation only",
+      "validation_lines": "110",
+      "security_concern_level": "HIGH",
+      "concerns": [
+        "No authentication required - completely open endpoint",
+        "Email validation is basic regex (line 110) - not RFC 5322 compliant",
+        "No rate limiting - allows email bombing/spam attacks",
+        "No CAPTCHA or proof-of-work mechanism",
+        "Duplicate email returns success (line 113) but could leak valid emails via timing attacks",
+        "No database constraints preventing duplicates enforced at app level",
+        "Could be used for email harvesting of valid addresses",
+        "No IP-based rate limiting visible",
+        "Accepts invalid email formats like 'a@b.c' (matches regex but invalid)"
+      ],
+      "recommendations": [
+        "Implement strict rate limiting: 1-5 requests per IP per hour",
+        "Add CAPTCHA verification (reCAPTCHA, hCaptcha, etc.)",
+        "Use proper email validation library (validator.js, email-validator)",
+        "Implement email verification via confirmation link",
+        "Add exponential backoff for repeated requests from same IP",
+        "Log failed attempts for security monitoring",
+        "Consider requiring authentication for waitlist signup",
+        "Add database unique constraint on email with proper error handling"
+      ]
+    },
+    {
+      "route_id": 7,
+      "path": "/api/admin/stats",
+      "method": "GET",
+      "line_numbers": "121-160",
+      "auth_check_status": "PRESENT",
+      "auth_mechanism": "Bearer token authentication (requireAuth middleware)",
+      "auth_mechanism_line": 121,
+      "auth_validation_lines": "57-60",
+      "authorization_checks": "YES (email-based)",
+      "authorization_check_lines": "122-123",
+      "role_checks": "Email match only (ADMIN_EMAIL)",
+      "admin_email_line": 119,
+      "data_access_controls": "Email-based authorization",
+      "sensitive_data_lines": "125-159",
+      "security_concern_level": "HIGH",
+      "concerns": [
+        "Authorization based on email string comparison only (line 122)",
+        "Email-based authorization is weak - emails can be compromised or spoofed",
+        "ADMIN_EMAIL hardcoded in environment variable (line 119)",
+        "Returns all subscriptions without pagination (line 126)",
+        "Returns all users without pagination (line 128)",
+        "Returns all waitlist emails without pagination (line 127)",
+        "Exposes sensitive data: all customer stripe_customer_id, subscription IDs",
+        "Exposes all user emails to admin (line 145-146)",
+        "No audit logging of admin access (line 121)",
+        "No rate limiting on admin endpoint",
+        "Vulnerability: If user's email matches ADMIN_EMAIL env var, they get full access",
+        "No MFA or additional verification required",
+        "Returns MRR calculations - financial sensitive data",
+        "No data masking on sensitive fields (customer IDs, emails)",
+        "Single point of failure: one compromised admin email = full data breach"
+      ],
+      "recommendations": [
+        "Implement role-based access control (RBAC) instead of email matching",
+        "Use user ID or user_role database field instead of email string",
+        "Add multi-factor authentication (MFA) for admin access",
+        "Implement pagination for all data retrieval (limit 100, offset-based)",
+        "Add comprehensive audit logging with timestamps and IP addresses",
+        "Rate limit admin endpoints (10 requests per minute per user)",
+        "Mask sensitive fields: truncate customer IDs, hash/encrypt emails",
+        "Implement data access controls with field-level restrictions",
+        "Add API key-based authentication for admin access separate from user auth",
+        "Implement row-level security (RLS) in Supabase for these queries",
+        "Consider splitting into multiple endpoints with different permission levels",
+        "Add timestamp of last admin access for security audits",
+        "Implement session tracking and timeout for admin users"
+      ]
+    }
+  ],
+  "summary": {
+    "total_routes_analyzed": 7,
+    "routes_with_auth": 5,
+    "routes_without_auth": 2,
+    "high_risk_routes": 2,
+    "medium_risk_routes": 2,
+    "low_risk_routes": 3,
+    "critical_vulnerabilities": [
+      {
+        "vulnerability": "Unauthenticated waitlist endpoint with no rate limiting",
+        "affected_routes": [6],
+        "impact": "Spam, email harvesting, DoS attacks",
+        "cvss_score": 7.5
+      },
+      {
+        "vulnerability": "Admin access based on email string matching only",
+        "affected_routes": [7],
+        "impact": "Unauthorized access to all user data, subscription details, MRR",
+        "cvss_score": 9.1
+      },
+      {
+        "vulnerability": "Admin endpoint returns unpagin ated sensitive data",
+        "affected_routes": [7],
+        "impact": "Information disclosure, memory exhaustion, slow queries",
+        "cvss_score": 7.3
+      }
+    ],
+    "authentication_summary": {
+      "bearer_token_via_supabase": 5,
+      "webhook_signature": 1,
+      "none": 1
+    }
+  },
+  "global_security_observations": {
+    "cors_configuration": {
+      "line": 53,
+      "status": "PERMISSIVE",
+      "concern": "CORS origin set to frontend URL or '*' (wildcard allows all origins)",
+      "recommendation": "Use specific frontend URL instead of wildcard in production"
+    },
+    "database_usage": {
+      "status": "MIXED",
+      "concern": "Uses both service key (db) and anon key (anonDb) without clear separation",
+      "recommendation": "Document which operations use which key, ensure service key operations are properly protected"
+    },
+    "error_handling": {
+      "status": "MINIMAL",
+      "concern": "Limited error context provided, but avoids leaking sensitive information",
+      "recommendation": "Add structured logging for security events"
+    },
+    "input_validation": {
+      "status": "WEAK",
+      "concern": "Plan parameter not validated against whitelist (route 3)",
+      "concern_2": "Email validation uses basic regex (route 6)",
+      "recommendation": "Implement strict input validation for all parameters"
+    },
+    "rate_limiting": {
+      "status": "MISSING",
+      "concern": "No rate limiting on any endpoint",
+      "recommendation": "Implement rate limiting globally and per-route"
+    },
+    "audit_logging": {
+      "status": "MISSING",
+      "concern": "No audit logging of authentication, authorization, or sensitive operations",
+      "recommendation": "Add structured audit logging for all sensitive operations"
+    }
+  }
+}
