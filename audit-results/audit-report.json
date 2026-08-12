@@ -1,0 +1,376 @@
+{
+  "timestamp": "2026-07-31T22:29:35.478Z",
+  "summary": {
+    "totalRoutes": 10,
+    "byRisk": {
+      "CRITICAL": 0,
+      "HIGH": 3,
+      "MEDIUM": 0,
+      "LOW": 7
+    },
+    "authPresent": 4,
+    "authMissing": 3,
+    "webhookVerified": 1,
+    "publicEndpoints": 3
+  },
+  "findings": [
+    {
+      "file": "server.js",
+      "route": "/api/chat",
+      "method": "POST",
+      "found": true,
+      "lineNumber": 96,
+      "hasAuth": false,
+      "isWebhookVerified": false,
+      "isPublicEndpoint": false,
+      "hasRoleCheck": false,
+      "authMechanisms": [],
+      "riskLevel": "HIGH",
+      "issues": [
+        "Route missing authentication check"
+      ],
+      "verified": true,
+      "verificationMethod": "DIRECT_CODE_ANALYSIS"
+    },
+    {
+      "file": "server.js",
+      "route": "/api/leads",
+      "method": "POST",
+      "found": true,
+      "lineNumber": 97,
+      "hasAuth": false,
+      "isWebhookVerified": false,
+      "isPublicEndpoint": false,
+      "hasRoleCheck": false,
+      "authMechanisms": [],
+      "riskLevel": "HIGH",
+      "issues": [
+        "Route missing authentication check"
+      ],
+      "verified": true,
+      "verificationMethod": "DIRECT_CODE_ANALYSIS"
+    },
+    {
+      "file": "server.js",
+      "route": "/api/leads",
+      "method": "GET",
+      "found": true,
+      "lineNumber": 98,
+      "hasAuth": false,
+      "isWebhookVerified": false,
+      "isPublicEndpoint": false,
+      "hasRoleCheck": false,
+      "authMechanisms": [],
+      "riskLevel": "HIGH",
+      "issues": [
+        "Route missing authentication check"
+      ],
+      "verified": true,
+      "verificationMethod": "DIRECT_CODE_ANALYSIS"
+    },
+    {
+      "file": "backend/src/index.js",
+      "route": "/api/stripe/webhook",
+      "method": "POST",
+      "found": true,
+      "lineNumber": 24,
+      "hasAuth": false,
+      "isWebhookVerified": true,
+      "isPublicEndpoint": true,
+      "hasRoleCheck": false,
+      "authMechanisms": [
+        "webhook"
+      ],
+      "riskLevel": "LOW",
+      "issues": [],
+      "verified": true,
+      "verificationMethod": "DIRECT_CODE_ANALYSIS"
+    },
+    {
+      "file": "backend/src/index.js",
+      "route": "/api/health",
+      "method": "GET",
+      "found": true,
+      "lineNumber": 65,
+      "hasAuth": false,
+      "isWebhookVerified": false,
+      "isPublicEndpoint": true,
+      "hasRoleCheck": false,
+      "authMechanisms": [],
+      "riskLevel": "LOW",
+      "issues": [],
+      "verified": true,
+      "verificationMethod": "DIRECT_CODE_ANALYSIS"
+    },
+    {
+      "file": "backend/src/index.js",
+      "route": "/api/checkout",
+      "method": "POST",
+      "found": true,
+      "lineNumber": 69,
+      "hasAuth": true,
+      "isWebhookVerified": false,
+      "isPublicEndpoint": false,
+      "hasRoleCheck": false,
+      "authMechanisms": [
+        "requireAuth"
+      ],
+      "riskLevel": "LOW",
+      "issues": [],
+      "verified": true,
+      "verificationMethod": "DIRECT_CODE_ANALYSIS"
+    },
+    {
+      "file": "backend/src/index.js",
+      "route": "/api/portal",
+      "method": "POST",
+      "found": true,
+      "lineNumber": 88,
+      "hasAuth": true,
+      "isWebhookVerified": false,
+      "isPublicEndpoint": false,
+      "hasRoleCheck": false,
+      "authMechanisms": [
+        "requireAuth"
+      ],
+      "riskLevel": "LOW",
+      "issues": [],
+      "verified": true,
+      "verificationMethod": "DIRECT_CODE_ANALYSIS"
+    },
+    {
+      "file": "backend/src/index.js",
+      "route": "/api/subscription",
+      "method": "GET",
+      "found": true,
+      "lineNumber": 98,
+      "hasAuth": true,
+      "isWebhookVerified": false,
+      "isPublicEndpoint": false,
+      "hasRoleCheck": false,
+      "authMechanisms": [
+        "requireAuth"
+      ],
+      "riskLevel": "LOW",
+      "issues": [],
+      "verified": true,
+      "verificationMethod": "DIRECT_CODE_ANALYSIS"
+    },
+    {
+      "file": "backend/src/index.js",
+      "route": "/api/waitlist",
+      "method": "POST",
+      "found": true,
+      "lineNumber": 108,
+      "hasAuth": false,
+      "isWebhookVerified": false,
+      "isPublicEndpoint": true,
+      "hasRoleCheck": true,
+      "authMechanisms": [],
+      "riskLevel": "LOW",
+      "issues": [],
+      "verified": true,
+      "verificationMethod": "DIRECT_CODE_ANALYSIS"
+    },
+    {
+      "file": "backend/src/index.js",
+      "route": "/api/admin/stats",
+      "method": "GET",
+      "found": true,
+      "lineNumber": 121,
+      "hasAuth": true,
+      "isWebhookVerified": false,
+      "isPublicEndpoint": false,
+      "hasRoleCheck": true,
+      "authMechanisms": [
+        "requireAuth"
+      ],
+      "riskLevel": "LOW",
+      "issues": [],
+      "verified": true,
+      "verificationMethod": "DIRECT_CODE_ANALYSIS"
+    }
+  ],
+  "riskSummary": {
+    "server.js": [
+      {
+        "file": "server.js",
+        "route": "/api/chat",
+        "method": "POST",
+        "found": true,
+        "lineNumber": 96,
+        "hasAuth": false,
+        "isWebhookVerified": false,
+        "isPublicEndpoint": false,
+        "hasRoleCheck": false,
+        "authMechanisms": [],
+        "riskLevel": "HIGH",
+        "issues": [
+          "Route missing authentication check"
+        ],
+        "verified": true,
+        "verificationMethod": "DIRECT_CODE_ANALYSIS"
+      },
+      {
+        "file": "server.js",
+        "route": "/api/leads",
+        "method": "POST",
+        "found": true,
+        "lineNumber": 97,
+        "hasAuth": false,
+        "isWebhookVerified": false,
+        "isPublicEndpoint": false,
+        "hasRoleCheck": false,
+        "authMechanisms": [],
+        "riskLevel": "HIGH",
+        "issues": [
+          "Route missing authentication check"
+        ],
+        "verified": true,
+        "verificationMethod": "DIRECT_CODE_ANALYSIS"
+      },
+      {
+        "file": "server.js",
+        "route": "/api/leads",
+        "method": "GET",
+        "found": true,
+        "lineNumber": 98,
+        "hasAuth": false,
+        "isWebhookVerified": false,
+        "isPublicEndpoint": false,
+        "hasRoleCheck": false,
+        "authMechanisms": [],
+        "riskLevel": "HIGH",
+        "issues": [
+          "Route missing authentication check"
+        ],
+        "verified": true,
+        "verificationMethod": "DIRECT_CODE_ANALYSIS"
+      }
+    ],
+    "backend/src/index.js": [
+      {
+        "file": "backend/src/index.js",
+        "route": "/api/stripe/webhook",
+        "method": "POST",
+        "found": true,
+        "lineNumber": 24,
+        "hasAuth": false,
+        "isWebhookVerified": true,
+        "isPublicEndpoint": true,
+        "hasRoleCheck": false,
+        "authMechanisms": [
+          "webhook"
+        ],
+        "riskLevel": "LOW",
+        "issues": [],
+        "verified": true,
+        "verificationMethod": "DIRECT_CODE_ANALYSIS"
+      },
+      {
+        "file": "backend/src/index.js",
+        "route": "/api/health",
+        "method": "GET",
+        "found": true,
+        "lineNumber": 65,
+        "hasAuth": false,
+        "isWebhookVerified": false,
+        "isPublicEndpoint": true,
+        "hasRoleCheck": false,
+        "authMechanisms": [],
+        "riskLevel": "LOW",
+        "issues": [],
+        "verified": true,
+        "verificationMethod": "DIRECT_CODE_ANALYSIS"
+      },
+      {
+        "file": "backend/src/index.js",
+        "route": "/api/checkout",
+        "method": "POST",
+        "found": true,
+        "lineNumber": 69,
+        "hasAuth": true,
+        "isWebhookVerified": false,
+        "isPublicEndpoint": false,
+        "hasRoleCheck": false,
+        "authMechanisms": [
+          "requireAuth"
+        ],
+        "riskLevel": "LOW",
+        "issues": [],
+        "verified": true,
+        "verificationMethod": "DIRECT_CODE_ANALYSIS"
+      },
+      {
+        "file": "backend/src/index.js",
+        "route": "/api/portal",
+        "method": "POST",
+        "found": true,
+        "lineNumber": 88,
+        "hasAuth": true,
+        "isWebhookVerified": false,
+        "isPublicEndpoint": false,
+        "hasRoleCheck": false,
+        "authMechanisms": [
+          "requireAuth"
+        ],
+        "riskLevel": "LOW",
+        "issues": [],
+        "verified": true,
+        "verificationMethod": "DIRECT_CODE_ANALYSIS"
+      },
+      {
+        "file": "backend/src/index.js",
+        "route": "/api/subscription",
+        "method": "GET",
+        "found": true,
+        "lineNumber": 98,
+        "hasAuth": true,
+        "isWebhookVerified": false,
+        "isPublicEndpoint": false,
+        "hasRoleCheck": false,
+        "authMechanisms": [
+          "requireAuth"
+        ],
+        "riskLevel": "LOW",
+        "issues": [],
+        "verified": true,
+        "verificationMethod": "DIRECT_CODE_ANALYSIS"
+      },
+      {
+        "file": "backend/src/index.js",
+        "route": "/api/waitlist",
+        "method": "POST",
+        "found": true,
+        "lineNumber": 108,
+        "hasAuth": false,
+        "isWebhookVerified": false,
+        "isPublicEndpoint": true,
+        "hasRoleCheck": true,
+        "authMechanisms": [],
+        "riskLevel": "LOW",
+        "issues": [],
+        "verified": true,
+        "verificationMethod": "DIRECT_CODE_ANALYSIS"
+      },
+      {
+        "file": "backend/src/index.js",
+        "route": "/api/admin/stats",
+        "method": "GET",
+        "found": true,
+        "lineNumber": 121,
+        "hasAuth": true,
+        "isWebhookVerified": false,
+        "isPublicEndpoint": false,
+        "hasRoleCheck": true,
+        "authMechanisms": [
+          "requireAuth"
+        ],
+        "riskLevel": "LOW",
+        "issues": [],
+        "verified": true,
+        "verificationMethod": "DIRECT_CODE_ANALYSIS"
+      }
+    ]
+  }
+}

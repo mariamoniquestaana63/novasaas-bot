@@ -1,0 +1,257 @@
+{
+  "audit_metadata": {
+    "file": "/home/user/novasaas-bot/server.js",
+    "audit_date": "2026-07-31",
+    "total_routes": 3,
+    "routes_with_auth": 0,
+    "routes_without_auth": 3,
+    "overall_security_risk": "CRITICAL"
+  },
+  "routes": [
+    {
+      "route_id": 1,
+      "path": "/api/chat",
+      "method": "POST",
+      "handler_start_line": 36,
+      "handler_end_line": 56,
+      "route_definition_line": 96,
+      "auth_check_status": "MISSING",
+      "auth_mechanism": null,
+      "authorization_checks": "NONE",
+      "data_access_controls": "NONE",
+      "security_concern_level": "CRITICAL",
+      "detailed_findings": {
+        "authentication": {
+          "present": false,
+          "reason": "No middleware or guard checking user identity before route execution",
+          "evidence": "Handler directly processes req.body without any auth verification"
+        },
+        "authorization": {
+          "present": false,
+          "reason": "No role, permission, or user-based access control",
+          "evidence": "No user context extracted; no permission checks before kernel.dispatch()"
+        },
+        "data_access_controls": {
+          "present": false,
+          "reason": "Session data is not isolated per user",
+          "evidence": "session_id parameter comes directly from untrusted client (line 37). No validation that requester owns this session."
+        },
+        "input_validation": {
+          "status": "PARTIAL",
+          "details": "Validates that messages array and session_id exist (line 39), but does not validate message content or session ownership"
+        },
+        "rate_limiting": "NOT PRESENT",
+        "csrf_protection": "NOT PRESENT",
+        "specific_concerns": [
+          "Any unauthenticated user can dispatch messages through the AI OS kernel",
+          "Session hijacking possible - no session ownership verification",
+          "No rate limiting on kernel dispatch calls (potential DOS vector)",
+          "No audit logging of who accessed which session",
+          "Could facilitate prompt injection attacks or unauthorized AI interactions"
+        ]
+      }
+    },
+    {
+      "route_id": 2,
+      "path": "/api/leads",
+      "method": "POST",
+      "handler_start_line": 64,
+      "handler_end_line": 79,
+      "route_definition_line": 97,
+      "auth_check_status": "MISSING",
+      "auth_mechanism": null,
+      "authorization_checks": "NONE",
+      "data_access_controls": "NONE",
+      "security_concern_level": "CRITICAL",
+      "detailed_findings": {
+        "authentication": {
+          "present": false,
+          "reason": "No authentication middleware or identity verification",
+          "evidence": "Handler immediately processes request without checking user identity"
+        },
+        "authorization": {
+          "present": false,
+          "reason": "No role-based access control or permission checks",
+          "evidence": "No user context; anyone can insert leads into database"
+        },
+        "data_access_controls": {
+          "present": false,
+          "reason": "Direct database write without access control",
+          "evidence": "db.from('leads').insert() called without authentication context (line 72)"
+        },
+        "input_validation": {
+          "status": "MINIMAL",
+          "details": "Only checks for non-empty name and email (line 67). No email format validation, no SQL injection protection analysis, no XSS prevention"
+        },
+        "rate_limiting": "NOT PRESENT",
+        "csrf_protection": "NOT PRESENT",
+        "database_injection_risks": "SUPABASE CLIENT HANDLES PARAMETERIZATION - partial mitigation",
+        "specific_concerns": [
+          "Open to spam and abuse - anyone can submit leads",
+          "No rate limiting allows potential DOS via lead flooding",
+          "No email validation (format or domain verification)",
+          "Collected leads exposed to anyone via GET endpoint (see route 3)",
+          "No audit trail of lead creation source",
+          "Could be used for data exfiltration (phishing leads into system)",
+          "No verification that email is valid/owned by requester"
+        ]
+      }
+    },
+    {
+      "route_id": 3,
+      "path": "/api/leads",
+      "method": "GET",
+      "handler_start_line": 86,
+      "handler_end_line": 94,
+      "route_definition_line": 98,
+      "auth_check_status": "MISSING",
+      "auth_mechanism": null,
+      "authorization_checks": "NONE",
+      "data_access_controls": "NONE",
+      "security_concern_level": "CRITICAL",
+      "detailed_findings": {
+        "authentication": {
+          "present": false,
+          "reason": "No identity verification required",
+          "evidence": "Direct database query without authentication checks"
+        },
+        "authorization": {
+          "present": false,
+          "reason": "No access control - all data exposed to anyone",
+          "evidence": "db.from('leads').select('*') executed for any caller (line 87-89)"
+        },
+        "data_access_controls": {
+          "present": false,
+          "reason": "No filtering by user or role",
+          "evidence": "SELECT * with no WHERE clause restricting data access"
+        },
+        "information_disclosure": "CRITICAL",
+        "data_returned": {
+          "all_lead_records": true,
+          "includes_pii": true,
+          "includes_timestamps": true
+        },
+        "rate_limiting": "NOT PRESENT",
+        "pagination": "NOT PRESENT",
+        "specific_concerns": [
+          "CRITICAL DATA LEAK - All collected leads exposed to unauthenticated users",
+          "Anyone can retrieve complete customer/prospect database",
+          "Exposes PII (names and emails) without authorization",
+          "No pagination - single request returns all leads (scaling issue)",
+          "No rate limiting - anyone can repeatedly dump all data",
+          "No audit logging of who accessed lead data and when",
+          "Violates privacy regulations (GDPR, CCPA) if leads are EU/California residents",
+          "Could expose personal information of business contacts"
+        ]
+      }
+    }
+  ],
+  "vulnerability_summary": {
+    "total_vulnerabilities": 10,
+    "critical": 8,
+    "high": 2,
+    "by_type": {
+      "missing_authentication": 3,
+      "missing_authorization": 3,
+      "missing_data_access_controls": 3,
+      "missing_rate_limiting": 3,
+      "missing_csrf_protection": 2,
+      "pii_exposure": 1,
+      "session_hijacking_risk": 1,
+      "dos_vulnerability": 2
+    }
+  },
+  "recommendations": [
+    {
+      "priority": "CRITICAL",
+      "recommendation": "Implement authentication middleware for ALL routes",
+      "action": "Add JWT or session-based auth. Verify user identity on every request before processing.",
+      "affected_routes": [1, 2, 3],
+      "implementation_line": "Add auth middleware before app.use(express.json()) or per-route"
+    },
+    {
+      "priority": "CRITICAL",
+      "recommendation": "Implement authorization checks on GET /api/leads",
+      "action": "Add role-based access control. Only authorized admins/users can view leads.",
+      "affected_routes": [3],
+      "suggested_check": "if (!req.user || !req.user.canViewLeads) return res.status(403).json({ error: 'Forbidden' });"
+    },
+    {
+      "priority": "CRITICAL",
+      "recommendation": "Implement data isolation on POST /api/chat",
+      "action": "Validate that requester owns/has access to the session_id before dispatching",
+      "affected_routes": [1],
+      "suggested_check": "Verify session_id belongs to authenticated user"
+    },
+    {
+      "priority": "CRITICAL",
+      "recommendation": "Implement rate limiting on all routes",
+      "action": "Add rate limiting middleware (express-rate-limit). Prevent DOS attacks.",
+      "affected_routes": [1, 2, 3],
+      "suggested_limits": "POST /api/chat: 10 requests/min per session, POST /api/leads: 5 requests/min per IP, GET /api/leads: 20 requests/min per user"
+    },
+    {
+      "priority": "HIGH",
+      "recommendation": "Add CSRF protection",
+      "action": "Implement CSRF token validation for state-changing requests (POST/PUT/DELETE)",
+      "affected_routes": [1, 2],
+      "implementation": "Use csurf middleware"
+    },
+    {
+      "priority": "HIGH",
+      "recommendation": "Add email validation on POST /api/leads",
+      "action": "Validate email format and consider domain verification",
+      "affected_routes": [2],
+      "suggested_check": "Use email-validator or regex to ensure valid email format"
+    },
+    {
+      "priority": "HIGH",
+      "recommendation": "Add pagination to GET /api/leads",
+      "action": "Implement limit/offset query parameters. Default to 50 records max.",
+      "affected_routes": [3],
+      "suggested_implementation": "Add .limit(50).offset(offset) to query"
+    },
+    {
+      "priority": "MEDIUM",
+      "recommendation": "Add audit logging",
+      "action": "Log all API requests with timestamp, user (if authenticated), route, and outcome",
+      "affected_routes": [1, 2, 3],
+      "implementation": "Morgan or custom logging middleware"
+    },
+    {
+      "priority": "MEDIUM",
+      "recommendation": "Review Supabase RLS policies",
+      "action": "Verify row-level security policies are enabled and enforced",
+      "affected_routes": [1, 2, 3],
+      "note": "Currently using SERVICE_KEY - bypasses RLS. Switch to user-scoped keys."
+    },
+    {
+      "priority": "MEDIUM",
+      "recommendation": "Sanitize and validate all inputs",
+      "action": "Use input validation library (joi/yup). Reject unexpected fields.",
+      "affected_routes": [1, 2, 3],
+      "implementation": "Add schema validation before processing"
+    }
+  ],
+  "compliance_concerns": {
+    "gdpr": "VIOLATION RISK - PII exposed without consent or authentication",
+    "ccpa": "VIOLATION RISK - Personal information retrievable by any party",
+    "hipaa": "N/A (no health data apparent)",
+    "pci_dss": "N/A (no payment data apparent)",
+    "sox": "NOT COMPLIANT - No audit trail of data access"
+  },
+  "audit_methodology": {
+    "approach": "Line-by-line code review of all route handlers",
+    "focus_areas": [
+      "Authentication middleware presence",
+      "Authorization/role checks",
+      "User identity context extraction",
+      "Data access isolation",
+      "Input validation",
+      "Rate limiting",
+      "CSRF protection",
+      "Audit logging",
+      "PII exposure"
+    ]
+  }
+}
